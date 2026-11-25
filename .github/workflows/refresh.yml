@@ -44,15 +44,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
       - uses: actions/setup-node@v4
         with:
           node-version: 24
+          cache: npm
       - name: Install tools
         run: |
-          pip install shapely pytest
+          npm ci
           npm install -g @anthropic-ai/claude-code@2.1.331
           echo "BASE=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           echo "GIT_STATE=$({ cat .git/config; find .git/hooks -type f -exec sha256sum {} + | sort; } | sha256sum | cut -c1-64)" >> "$GITHUB_ENV"
@@ -90,24 +88,31 @@ jobs:
             exit 1
           fi
           touched=$( { git diff --name-only "$BASE"; git ls-files --others --exclude-standard; } \
-            | grep -E '^(\.github/|scraper/publish_gate\.py|scraper/tests/test_publish_gate\.py)' || true)
+            | grep -E '^(\.github/|scraper/publish_gate\.(py|ts)|scraper/tests/(test_publish_gate\.py|publish_gate\.test\.ts))' || true)
           if [ -n "$touched" ]; then
             echo "::error::Claude changed protected files: $touched"
             exit 1
           fi
 
-      # The gate always runs as committed at BASE, isolated from anything Claude added to the checkout.
+      # The gate always runs as committed at BASE, extracted into an empty directory (no package.json, no
+      # imports beyond node: builtins) and started without NODE_OPTIONS/NODE_PATH, isolated from anything
+      # Claude added to the checkout. Its absence at BASE fails the job: the gate is never skipped.
       - name: Publish gate
         run: |
-          git show "$BASE:scraper/publish_gate.py" > "$RUNNER_TEMP/gate.py"
-          python3 -I "$RUNNER_TEMP/gate.py" apply --base-ref "$BASE"
-          python3 scraper/history.py append
-          python3 scraper/export_db.py
-          python3 -I "$RUNNER_TEMP/gate.py" check --base-ref "$BASE"
+          if ! git cat-file -e "$BASE:scraper/publish_gate.ts"; then
+            echo "::error::scraper/publish_gate.ts does not exist at base commit $BASE; refusing to publish without the gate."
+            exit 1
+          fi
+          git show "$BASE:scraper/publish_gate.ts" > "$RUNNER_TEMP/gate.mts"
+          env -u NODE_OPTIONS -u NODE_PATH node "$RUNNER_TEMP/gate.mts" apply --base-ref "$BASE"
+          node scraper/history.ts append
+          node scraper/export_db.ts
+          env -u NODE_OPTIONS -u NODE_PATH node "$RUNNER_TEMP/gate.mts" check --base-ref "$BASE"
       - name: Tests and build
         run: |
-          python3 -m pytest -q scraper/tests
-          GOOGLE_MAP_API_KEY=ci-placeholder python3 build.py
+          npm run typecheck
+          npm test
+          GOOGLE_MAP_API_KEY=ci-placeholder npm run build
 
       - name: Commit and push
         env:
@@ -119,7 +124,7 @@ jobs:
             exit 1
           fi
           git() { command git -c core.hooksPath=/dev/null -c core.fsmonitor=false "$@"; }
-          python3 -I "$RUNNER_TEMP/gate.py" check --base-ref "$BASE"
+          env -u NODE_OPTIONS -u NODE_PATH node "$RUNNER_TEMP/gate.mts" check --base-ref "$BASE"
           git add web/data db scraper .claude/skills
           if git diff --cached --quiet; then
             echo "No changes."
