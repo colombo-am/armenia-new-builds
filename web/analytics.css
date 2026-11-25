@@ -75,7 +75,9 @@ html:has(.an-body) { height: auto; }
 
 .an-table { margin-top: 6px; font-size: 12.5px; }
 .an-table summary { cursor: pointer; color: var(--teal); width: max-content; }
-.an-scroll { overflow-x: auto; }
+.an-scroll, .an-table > div { overflow-x: auto; }
+.an-table summary:focus-visible, .an-nav a:focus-visible, .lang-switch:focus-visible, .seg button:focus-visible, #af-reset:focus-visible, .cn-howto > summary:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+#an-main:focus { outline: none; }
 table.dt { width: 100%; border-collapse: collapse; font-size: 12.5px; }
 table.dt th, table.dt td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
 table.dt th { color: var(--muted); font-weight: 500; }
@@ -238,4 +240,16 @@ body.cn-full { overflow: hidden; }
   .an-top, .an-filters { padding-left: 16px; padding-right: 16px; }
   .an-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .an-hero-value { font-size: 44px; }
+}
+
+@media (max-width: 900px) {
+  .an-nav a, .lang-switch, .an-filters .seg, .an-filters .seg button, #af-reset { min-height: 44px; }
+  .an-nav a { display: inline-flex; align-items: center; }
+  .an-nav { flex-wrap: wrap; }
+  .an-filters select, .cn-controls select, .cn-controls #cn-search { min-height: 44px; }
+  .an-filters label { flex: 1 1 140px; }
+  .an-filters select { min-width: 0; width: 100%; }
+  .an-table summary, .cn-howto > summary { display: flex; align-items: center; min-height: 44px; }
+  .seg button { min-width: 44px; }
+  .cn-controls #cn-search { min-width: 0; width: 100%; }
 }

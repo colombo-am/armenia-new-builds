@@ -325,6 +325,7 @@ async function loadHistoryCard() {
   try {
     app.history = await loadHistory();
     renderHistory();
+    labelCharts();
   } catch (err) {
     console.error(err);
     $("an-history").hidden = true;
@@ -768,6 +769,18 @@ async function loadConnections() {
   }
 }
 
+/** Names each chart SVG after its heading; says a table follows only when one directly does. */
+function labelCharts() {
+  for (const chart of document.querySelectorAll<HTMLElement>(".chart")) {
+    const svg = chart.querySelector("svg");
+    if (!svg || svg.hasAttribute("aria-label")) continue;
+    const heading = chart.id === "ch-trend-stage" ? chart.parentElement?.querySelector("h3.an-sub") : chart.closest(".card")?.querySelector("h2");
+    const title = heading?.textContent?.trim();
+    if (!title) continue;
+    svg.setAttribute("aria-label", chart.nextElementSibling?.matches(".an-table") && chart.id !== "ch-trend-stage" ? t("analytics.chart_aria", { title }) : title);
+  }
+}
+
 function render() {
   refreshFilterOptions();
   const items = filtered();
@@ -784,6 +797,7 @@ function render() {
   renderDevelopers(items);
   renderDeals(items);
   renderConnections(items);
+  labelCharts();
 }
 
 function bind() {

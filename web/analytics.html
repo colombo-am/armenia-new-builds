@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="analytics.css">
 </head>
 <body class="an-body">
+  <a class="skip-link" href="#an-main" data-i18n="a11y.skip_main">Skip to the charts</a>
   <header class="an-top">
     <div class="an-brand">
       <h1 data-i18n="brand">New builds in Armenia</h1>
@@ -37,7 +38,7 @@
     <button type="button" class="link" id="af-reset" hidden data-i18n="analytics.clear">Clear filters</button>
   </form>
 
-  <main class="an-grid" id="an-main">
+  <main class="an-grid" id="an-main" tabindex="-1">
     <section class="an-hero card">
       <span class="an-label" data-i18n="analytics.hero_label">Median asking price per m², apartments with a current price</span>
       <strong id="kpi-hero" class="an-hero-value">-</strong>
