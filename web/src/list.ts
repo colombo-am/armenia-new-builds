@@ -20,9 +20,9 @@ export function gradeBadge(p: Project) {
   return ` <span class="grade grade-${esc(r.grade)}" title="${esc(title)}">${esc(r.grade)}${r.data === "limited" ? "?" : ""}${warn ? " ⚠" : ""}</span>`;
 }
 
-function itemHtml(p: Project, selectedId: string | null) {
+function itemHtml(p: Project, selectedId: string | null, tabbable: boolean) {
   const img = p.images?.[0];
-  return `<li class="item${p.id === selectedId ? " selected" : ""}" data-id="${esc(p.id)}" role="option" tabindex="0" aria-selected="${p.id === selectedId}">
+  return `<li class="item${p.id === selectedId ? " selected" : ""}" data-id="${esc(p.id)}" role="option" tabindex="${tabbable ? 0 : -1}" aria-selected="${p.id === selectedId}">
     <div class="thumb" style="--c:${p.color}">${img ? `<img loading="lazy" referrerpolicy="no-referrer" src="${esc(img)}" data-pid="${esc(p.id)}" data-try="0" alt="">` : ""}</div>
     <div class="body">
       <div class="title">${esc(displayTitle(p))}${p.sold_out ? ` <span class="badge high">${esc(t("list.sold_out"))}</span>` : ""}${p.unverified ? ` <span class="badge ok" title="${esc(t("details.unverified"))}">${esc(t("list.unverified"))}</span>` : ""}</div>
@@ -39,16 +39,21 @@ function itemHtml(p: Project, selectedId: string | null) {
 }
 
 /**
- * Render the project list; clicking or pressing Enter on an item calls onSelect(id).
+ * Render the project list; clicking or pressing Enter on an item calls onSelect(id). The list is one tab
+ * stop (the selected item, else the first); Arrow keys, Home and End move between items.
  * @param el
  * @param projects
  * @param selectedId
  * @param onSelect
+ * @param onReset shown as a "Reset filters" button when nothing matches
  */
-export function renderList(el: HTMLElement, projects: Project[], selectedId: string | null, onSelect: (id: string) => void) {
+export function renderList(el: HTMLElement, projects: Project[], selectedId: string | null, onSelect: (id: string) => void, onReset?: () => void) {
+  const stop = projects.some((p) => p.id === selectedId) ? selectedId : projects[0]?.id;
   el.innerHTML = projects.length
-    ? projects.map((p) => itemHtml(p, selectedId)).join("")
-    : `<li class="empty">${esc(t("list.empty"))}</li>`;
+    ? projects.map((p) => itemHtml(p, selectedId, p.id === stop)).join("")
+    : `<li class="state-box" role="presentation"><h3>${esc(t("list.empty_title"))}</h3><p>${esc(t("list.empty_hint"))}</p>${onReset ? `<button type="button" class="btn" data-reset>${esc(t("filters.clear_all"))}</button>` : ""}</li>`;
+  el.removeAttribute("aria-busy");
+  el.querySelector<HTMLElement>("[data-reset]")?.addEventListener("click", () => onReset!());
   el.querySelectorAll<HTMLImageElement>(".thumb img").forEach((img) => img.addEventListener("error", () => nextImage(img, projects)));
   el.onclick = (e) => {
     const li = (e.target as Element).closest<HTMLElement>(".item");
@@ -56,7 +61,17 @@ export function renderList(el: HTMLElement, projects: Project[], selectedId: str
   };
   el.onkeydown = (e) => {
     const li = (e.target as Element).closest<HTMLElement>(".item");
-    if (li && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); onSelect(li.dataset.id!); }
+    if (!li) return;
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(li.dataset.id!); return; }
+    const items = [...el.querySelectorAll<HTMLElement>(".item")];
+    const i = items.indexOf(li);
+    const to = e.key === "ArrowDown" ? i + 1 : e.key === "ArrowUp" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? items.length - 1 : -1;
+    const next = items[to];
+    if (!next) return;
+    e.preventDefault();
+    li.tabIndex = -1;
+    next.tabIndex = 0;
+    next.focus();
   };
 }
 
@@ -73,7 +88,15 @@ function nextImage(img: HTMLImageElement, projects: Project[]) {
 }
 
 export function scrollToItem(el: HTMLElement, id: string) {
-  el.querySelector(`.item[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  el.querySelector(`.item[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({ block: "nearest", behavior });
+}
+
+/** Replace the list with an error message and a retry button (the dataset could not be loaded). */
+export function renderListError(el: HTMLElement, message: string, onRetry: () => void) {
+  el.innerHTML = `<li class="state-box" role="presentation"><h3>${esc(t("list.error_title"))}</h3><p>${esc(message)}</p><button type="button" class="btn" data-retry>${esc(t("common.retry"))}</button></li>`;
+  el.removeAttribute("aria-busy");
+  el.querySelector<HTMLElement>("[data-retry]")!.addEventListener("click", onRetry);
 }
 
 export { dealBadge };

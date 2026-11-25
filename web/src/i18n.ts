@@ -89,11 +89,9 @@ function translateDom() {
  * language (the Maps API cannot switch language after it has loaded), so a reload is the honest switch.
  */
 function switchTo(code: LangCode) {
-  try { localStorage.setItem(STORE_KEY, code); } catch { /* private mode: the ?lang= parameter still works */ }
+  try { localStorage.setItem(STORE_KEY, code); } catch { /* private mode: the ?lang= parameter still carries the choice */ }
   const url = new URL(location.href);
-  if (!url.searchParams.has("lang")) return location.reload();
-  // Replacing only the fragment would not reload the page, but dropping ?lang= changes the URL itself.
-  url.searchParams.delete("lang");
+  url.searchParams.set("lang", code);
   location.replace(url);
 }
 

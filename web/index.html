@@ -2,7 +2,7 @@
 <html lang="hy" class="i18n-pending">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <title data-i18n="map.title">Armenia New Builds Map</title>
   <script>
@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+  <a class="skip-link" href="#list" data-i18n="a11y.skip_list">Skip to the project list</a>
   <div class="app">
     <aside class="sidebar left" id="left">
       <header class="brand">
@@ -28,10 +29,13 @@
       </header>
 
       <div class="search">
-        <input id="q" type="search" placeholder="Search projects or any place in Armenia…" data-i18n-attr="placeholder:map.search_placeholder" autocomplete="off">
+        <input id="q" type="search" placeholder="Search projects or any place in Armenia…" data-i18n-attr="placeholder:map.search_placeholder; aria-label:map.search_placeholder" autocomplete="off">
+        <button id="filters-toggle" class="filters-toggle" type="button" aria-expanded="false" aria-controls="filter-panel"><span data-i18n="filters.toggle">Filters</span> <span id="filters-toggle-count" class="pill" hidden></span></button>
       </div>
+      <div class="chips-bar" id="active-chips" hidden></div>
 
-      <div class="quick" aria-label="Quick filters" data-i18n-attr="aria-label:filters.quick">
+      <div id="filter-panel" class="filter-panel">
+      <div class="quick" role="group" aria-label="Quick filters" data-i18n-attr="aria-label:filters.quick">
         <label class="qf"><span data-i18n="filters.stage">Stage</span><select id="f-status">
           <option value="" data-i18n="filters.any_stage">Any stage</option>
           <option value="finished" data-i18n="stage.finished">Finished</option>
@@ -47,7 +51,6 @@
         <label class="qf"><span data-i18n="filters.region">Region</span><select id="f-region"><option value="">All regions</option></select></label>
         <label class="qf"><span data-i18n="filters.max_ppm">Max $/m²</span><input id="f-pmax" type="number" min="0" step="50" placeholder="Any" data-i18n-attr="placeholder:common.any" inputmode="numeric"></label>
       </div>
-      <div class="chips-bar" id="active-chips" hidden></div>
 
       <details class="filters" id="more-filters">
         <summary><span data-i18n="filters.more">More filters</span> <span id="active-filters" class="pill" hidden></span></summary>
@@ -90,10 +93,11 @@
           </div>
         </div>
       </details>
+      </div>
 
       <div class="listbar">
-        <span id="count" class="count"></span>
-        <button id="reset" class="link" type="button" data-i18n="filters.clear_all">Clear all</button>
+        <span id="count" class="count" role="status" aria-live="polite" data-i18n="list.loading">Loading projects…</span>
+        <button id="reset" class="link" type="button" hidden data-i18n="filters.clear_all">Reset filters</button>
         <label class="sort"><span class="sr-only" data-i18n="filters.sort_by">Sort by</span>
           <select id="sort">
             <option value="deal" data-i18n="sort.deal">Best deal</option>
@@ -110,14 +114,16 @@
           <button data-cur="USD" class="on" type="button">$</button><button data-cur="AMD" type="button">֏</button>
         </div>
       </div>
-      <ul id="list" class="list" role="listbox" aria-label="Projects" data-i18n-attr="aria-label:list.aria"></ul>
+      <ul id="list" class="list" role="listbox" aria-label="Projects" data-i18n-attr="aria-label:list.aria" tabindex="-1" aria-busy="true">
+        <li class="skeleton" aria-hidden="true"></li><li class="skeleton" aria-hidden="true"></li><li class="skeleton" aria-hidden="true"></li><li class="skeleton" aria-hidden="true"></li><li class="skeleton" aria-hidden="true"></li>
+      </ul>
     </aside>
 
-    <main class="mapwrap">
-      <div id="map"></div>
-      <button id="toggle-left" class="fab left-fab" aria-label="Toggle project list" data-i18n-attr="aria-label:map.toggle_list">☰</button>
+    <main class="mapwrap" id="mapwrap">
+      <div id="map" role="region" aria-label="Map" data-i18n-attr="aria-label:map.region"></div>
+      <button id="toggle-left" class="fab left-fab" type="button" aria-label="Toggle project list" aria-expanded="true" aria-controls="left" data-i18n-attr="aria-label:map.toggle_list">☰</button>
       <div class="maptools">
-        <div class="zoomlvl" id="zoomlvl" title="Map zoom level" data-i18n-attr="title:map.zoom_title" aria-live="polite">Zoom -</div>
+        <div class="zoomlvl" id="zoomlvl" title="Map zoom level" data-i18n-attr="title:map.zoom_title">Zoom -</div>
         <div class="seg basemap" id="viewmode">
           <button data-mode="2d" class="on" title="Street map" data-i18n-attr="title:map.view_2d_title" data-i18n="map.view_2d">2D</button><button data-mode="3d" title="Street map with 3D buildings" data-i18n-attr="title:map.view_3d_title" data-i18n="map.view_3d">3D</button><button data-mode="photo" title="Photorealistic 3D (hybrid)" data-i18n-attr="title:map.view_photo_title" data-i18n="map.view_photo">Photo 3D</button>
         </div>
@@ -138,13 +144,19 @@
       </div>
     </main>
 
-    <aside class="sidebar right" id="right" hidden>
-      <button id="close-right" class="close" aria-label="Close details" data-i18n-attr="aria-label:map.close_details">×</button>
+    <aside class="sidebar right" id="right" hidden aria-label="Project details" data-i18n-attr="aria-label:details.panel">
+      <button id="sheet-grip" class="sheet-grip" type="button" aria-expanded="false" aria-label="Expand details" data-i18n-attr="aria-label:details.grip"><span aria-hidden="true"></span></button>
+      <button id="close-right" class="close" type="button" aria-label="Close details" data-i18n-attr="aria-label:map.close_details">×</button>
       <div id="details"></div>
     </aside>
   </div>
 
-  <div id="lightbox" class="lightbox" hidden>
+  <nav id="viewbar" class="viewbar" aria-label="Map or list" data-i18n-attr="aria-label:view.aria">
+    <button type="button" data-view="map" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg><span data-i18n="view.map">Map</span></button>
+    <button type="button" data-view="list" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span data-i18n="view.list">List</span> <span id="viewbar-count" class="pill"></span></button>
+  </nav>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer" data-i18n-attr="aria-label:map.image_viewer" hidden>
     <button class="close" aria-label="Close image" data-i18n-attr="aria-label:map.close_image">×</button>
     <button class="nav prev" aria-label="Previous image" data-i18n-attr="aria-label:map.prev_image">‹</button>
     <img alt="" referrerpolicy="no-referrer">

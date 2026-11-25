@@ -85,7 +85,7 @@ export function createMap(container: HTMLElement, { onSelect, onMove, onZoom = (
       streetViewControlOptions: { position: google.maps.ControlPosition.LEFT_TOP },
       fullscreenControlOptions: { position: google.maps.ControlPosition.LEFT_TOP },
       rotateControlOptions: { position: google.maps.ControlPosition.LEFT_TOP },
-      mapTypeControl: true,
+      mapTypeControl: container.offsetWidth > 900,
       mapTypeControlOptions: { style: google.maps.MapTypeControlStyle.HORIZONTAL_BAR, position: google.maps.ControlPosition.TOP_CENTER,
         mapTypeIds: ["roadmap", "satellite", "hybrid", "terrain"] },
       streetViewControl: true,
@@ -107,6 +107,9 @@ export function createMap(container: HTMLElement, { onSelect, onMove, onZoom = (
     state.map.addListener("zoom_changed", () => onZoom(state.map.getZoom()));
     onZoom(state.map.getZoom());
   })();
+
+  /** Resolves to false (never rejects) when the map could not load, so callers can skip map work and the page stays usable without it. */
+  const mapReady = ready.then(() => true, () => false);
 
   /** Ground elevation near a point: 3D camera centres are absolute altitudes, so they must sit on the terrain. */
   function groundAt(lat: number, lng: number) {
@@ -188,7 +191,7 @@ export function createMap(container: HTMLElement, { onSelect, onMove, onZoom = (
       return state.pending;
     },
     async _setProjects(projects: Project[]): Promise<void> {
-      await ready;
+      if (!(await mapReady)) return;
       state.projects = projects;
       for (const p of projects) if (!state.markers.has(p.id)) state.markers.set(p.id, buildMarker(p));
       state.clusterer.clearMarkers(true);
@@ -196,7 +199,7 @@ export function createMap(container: HTMLElement, { onSelect, onMove, onZoom = (
       sync3d();
     },
     async select(id: string | null, { fly = true }: { fly?: boolean } = {}) {
-      await ready;
+      if (!(await mapReady)) return;
       await state.pending;
       const prevP = state.projects.find((x) => x.id === state.selectedId);
       if (prevP && state.markers.get(prevP.id)) setPin(state.markers.get(prevP.id), prevP, false);
@@ -233,7 +236,7 @@ export function createMap(container: HTMLElement, { onSelect, onMove, onZoom = (
      * "photo" photorealistic 3D (Map3DElement, satellite/hybrid only).
      */
     async setView(mode: string) {
-      await ready;
+      if (!(await mapReady)) return;
       if (mode !== "photo") {
         await this.set3d(false);
         state.map.setMapTypeId("roadmap");
@@ -245,7 +248,7 @@ export function createMap(container: HTMLElement, { onSelect, onMove, onZoom = (
     },
     /** Toggle photorealistic 3D (Map3DElement), carrying over the camera centre. */
     async set3d(on: boolean) {
-      await ready;
+      if (!(await mapReady)) return;
       if (on) {
         const { Map3DElement } = await google.maps.importLibrary("maps3d");
         const sel = state.projects.find((x) => x.id === state.selectedId);
@@ -281,7 +284,7 @@ export function createMap(container: HTMLElement, { onSelect, onMove, onZoom = (
     },
     /** Show a Google-validated place pin, with a dashed line to the project pin. */
     async showPlace(place: PlaceResult | PlaceMatch, project?: Project) {
-      await ready;
+      if (!(await mapReady)) return;
       this.clearPlace();
       if (!place?.location) return;
       const pin = new state.libs.PinElement({ background: "#1a73e8", borderColor: "#0b3d91", glyphColor: "#fff", glyphText: "G", scale: 1.1 });

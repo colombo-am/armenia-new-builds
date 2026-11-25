@@ -114,6 +114,7 @@ export function refreshFacets(projects: Project[], f: Filters, bounds: Bounds) {
 }
 
 function filterLabel(el: HTMLInputElement | HTMLSelectElement) {
+  if (el.id === FIELDS.q) return `${t("filters.search")}: ${el.value.trim()}`;
   const label = el.closest("label")!;
   const text = label.querySelector(":scope > [data-i18n]")?.textContent!.trim() || "";
   if (el.type === "checkbox") return text;
@@ -134,11 +135,11 @@ function clearField(el: HTMLInputElement) {
 export function markChangedFilters(f: Filters, onClear: (key: string) => void, chipsEl?: HTMLElement) {
   const chips: { key: FieldKey; text: string }[] = [];
   for (const [key, id] of Object.entries(FIELDS)) {
-    if (key === "q" || key === "sort") continue;
+    if (key === "sort") continue;
     const el = $(id);
-    const label = el.closest("label")!;
+    const label = el.closest("label");
     const active = el.type === "checkbox" ? el.checked : el.value.trim() !== "";
-    label.classList.toggle("changed", active);
+    label?.classList.toggle("changed", active);
     if (active) chips.push({ key: key as FieldKey, text: filterLabel(el) });
   }
   if (!chipsEl) return;
@@ -148,6 +149,7 @@ export function markChangedFilters(f: Filters, onClear: (key: string) => void, c
     chip.type = "button";
     chip.className = "fchip";
     chip.title = t("filters.remove");
+    chip.setAttribute("aria-label", t("filters.remove_named", { name: text }));
     chip.innerHTML = `<span></span><i aria-hidden="true">×</i>`;
     chip.firstChild!.textContent = text;
     chip.addEventListener("click", () => { clearField($(FIELDS[key])); onClear(key); });
@@ -167,10 +169,55 @@ export function readFilters(): Filters {
   };
 }
 
+const DEFAULT_SORT = "deal";
+const SELECT_ACTIVE = ["region", "district", "dev", "kind", "status", "source", "grade"] as const;
+const NUMBER_ACTIVE = ["pmin", "pmax", "budget", "year", "info"] as const;
+const CHECK_ACTIVE = ["deal", "priced", "tax", "inView", "hideSold", "precise", "clean"] as const;
+
+/** Keys of the filters that are switched on (the search text and the sort order are not counted). */
+export function activeFilterKeys(f: Filters): FieldKey[] {
+  return [
+    ...SELECT_ACTIVE.filter((k) => f[k]),
+    ...NUMBER_ACTIVE.filter((k) => f[k] != null),
+    ...CHECK_ACTIVE.filter((k) => f[k]),
+  ];
+}
+
 export function activeFilterCount(f: Filters) {
-  return (["region", "district", "dev", "kind", "status", "source", "grade"] as const).filter((k) => f[k]).length
-    + (["pmin", "pmax", "budget", "year", "info"] as const).filter((k) => f[k] != null).length
-    + (["deal", "priced", "tax", "inView", "hideSold", "precise", "clean"] as const).filter((k) => f[k]).length;
+  return activeFilterKeys(f).length;
+}
+
+/** Raw values of the filter controls that differ from their empty state, keyed by filter field (for the URL). */
+export function filterFields(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, id] of Object.entries(FIELDS)) {
+    const el = $(id);
+    const value = el.type === "checkbox" ? (el.checked ? "1" : "") : el.value.trim();
+    if (value && !(key === "sort" && value === DEFAULT_SORT)) out[key] = value;
+  }
+  return out;
+}
+
+/**
+ * Put values read from the URL into the filter controls (every other control is emptied). Select
+ * values the dataset does not contain are skipped, so a stale link cannot leave a filter that matches nothing.
+ */
+export function setFilterValues(values: Record<string, string>) {
+  resetFilters();
+  $<HTMLSelectElement>(FIELDS.sort).value = DEFAULT_SORT;
+  for (const [key, value] of Object.entries(values)) {
+    const el = $(FIELDS[key as FieldKey]);
+    if (!el) continue;
+    if (key === "sort") { if ([...(el as unknown as HTMLSelectElement).options].some((o) => o.value === value)) el.value = value; continue; }
+    if (el.type === "checkbox") { el.checked = value === "1"; continue; }
+    if (key in universe.values) {
+      if (!universe.values[key]!.includes(value)) continue;
+      const select = el as unknown as HTMLSelectElement;
+      if (![...select.options].some((o) => o.value === value)) select.append(new Option(value, value));
+    }
+    el.value = value;
+    if (key in universe.values && el.value !== value) el.value = "";
+  }
 }
 
 export function resetFilters() {

@@ -40,7 +40,12 @@ export function createSearch(input: HTMLInputElement, { projects, onProject, onP
   box.hidden = true;
   box.setAttribute("role", "listbox");
   input.after(box);
+  box.id = "suggest-list";
+  input.setAttribute("role", "combobox");
   input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-controls", box.id);
+  input.setAttribute("aria-expanded", "false");
+  new MutationObserver(() => input.setAttribute("aria-expanded", String(!box.hidden))).observe(box, { attributes: true, attributeFilter: ["hidden"] });
   let token: unknown = null;
   let places: any = null;
   let items: SuggestItem[] = [];
@@ -54,12 +59,13 @@ export function createSearch(input: HTMLInputElement, { projects, onProject, onP
 
   function render() {
     box.innerHTML = items.length
-      ? items.map((it, i) => `<div class="sg ${i === active ? "on" : ""} sg-${it.kind}" data-i="${i}" role="option">
+      ? items.map((it, i) => `<div class="sg ${i === active ? "on" : ""} sg-${it.kind}" id="${box.id}-${i}" data-i="${i}" role="option" aria-selected="${i === active}">
           <span class="sg-ico">${it.kind === "project" ? `<i class="dot" style="background:${it.color}"></i>` : "📍"}</span>
           <span class="sg-main">${esc(it.main)}<small>${esc(it.sub || "")}</small></span></div>`).join("")
         + (items.some((it) => it.kind === "place") ? `<div class="sg-attr">${esc(t("map.search_powered"))}</div>` : "")
       : "";
     box.hidden = !items.length;
+    input.setAttribute("aria-activedescendant", active >= 0 ? `${box.id}-${active}` : "");
   }
 
   async function update() {
@@ -120,6 +126,7 @@ export function createSearch(input: HTMLInputElement, { projects, onProject, onP
       e.preventDefault();
       choose(active);
     } else if (e.key === "Escape") {
+      e.stopPropagation(); // closes only the suggestions, not the open details panel
       box.hidden = true;
     }
   });

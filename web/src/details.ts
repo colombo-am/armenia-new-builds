@@ -28,7 +28,7 @@ function extLink(url: string, label: string, { cls = "", title = "" }: { cls?: s
 }
 
 function row(label: string, value: string | null | undefined) {
-  return value ? `<div class="kv"><span>${esc(label)}</span><b>${value}</b></div>` : "";
+  return value ? `<div class="kv"><dt>${esc(label)}</dt><dd>${value}</dd></div>` : "";
 }
 
 function hoursText(wh: Loose[] | undefined) {
@@ -66,27 +66,30 @@ function links(p: Project) {
   for (const [k, v] of Object.entries(p.social || {})) add(k[0]!.toUpperCase() + k.slice(1), v);
   add(t("details.google_maps"), `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}&hl=${langTag()}`);
   add(t("details.street_level"), `https://yandex.com/maps/?ll=${p.lng},${p.lat}&z=17&l=stv,sta&panorama[point]=${p.lng},${p.lat}`);
-  // A source is still where the data came from, so it is shown even when gone — marked by the link audit.
-  for (const s of p.sources || []) add(t("details.source", { name: s.name }), s.url);
   return items.join("");
+}
+
+/** Where the data came from. A source is shown even when gone — marked by the link audit. */
+function sourceLinks(p: Project) {
+  return (p.sources || []).filter((s) => safeUrl(s.url) !== "#").map((s) => extLink(s.url, esc(t("details.source", { name: s.name })), { cls: "chip" })).join("");
 }
 
 function roomTable(rows: Loose[] | undefined) {
   if (!rows?.length) return "";
   const label = (r: Loose) => (!r.rooms ? "-" : /^\d\+?$/.test(r.rooms) ? esc(t("details.rooms_n", { n: r.rooms })) : esc(tv("rooms", r.rooms)));
   const area = (r: Loose) => (r.area_min ? `${r.area_min}${r.area_max && r.area_max !== r.area_min ? `–${r.area_max}` : ""} ${t("common.m2")}` : "-");
-  return `<section><h3>${esc(t("details.rooms_title"))}</h3><table class="ptable">
+  return `<section><h3>${esc(t("details.rooms_title"))}</h3><div class="ptable-wrap"><table class="ptable">
     <tr><th>${esc(t("details.rooms_type"))}</th><th>${esc(t("details.rooms_area"))}</th><th>${esc(t("details.rooms_from"))}</th><th>${esc(t("details.rooms_to"))}</th></tr>
     ${rows.map((r) => `<tr><td>${label(r)}</td><td>${area(r)}</td><td>${compactMoney(r.usd_from, r.amd_from)}</td><td>${compactMoney(r.usd_to, r.amd_to)}</td></tr>`).join("")}
-  </table></section>`;
+  </table></div></section>`;
 }
 
 function floorTable(rows: Loose[] | undefined) {
   if (!rows?.length) return "";
-  return `<section><h3>${esc(t("details.floor_title"))}</h3><table class="ptable">
+  return `<section><h3>${esc(t("details.floor_title"))}</h3><div class="ptable-wrap"><table class="ptable">
     <tr><th>${esc(t("details.floor_floors"))}</th><th>${esc(t("details.floor_rooms"))}</th><th>${esc(t("details.floor_price"))}</th></tr>
     ${rows.map((r) => `<tr><td>${esc(r.floors || t("details.floor_all"))}</td><td>${esc(r.rooms ? tv("rooms", r.rooms) : t("details.floor_any"))}</td><td>${money(r.usd_m2, r.amd_m2)}</td></tr>`).join("")}
-  </table></section>`;
+  </table></div></section>`;
 }
 
 function completeness(p: Project) {
@@ -110,13 +113,13 @@ function priceCheck(p: Project) {
   const v = p.price_verification;
   return `<section><h3>${esc(t("details.price_check"))} ${confidenceBadge(p)}</h3>
     ${v ? `<p class="small">${esc(t("details.manual"))} <b>${esc(tv("verdict", v.verdict))}</b>${v.evidence_text ? ` - “${esc(v.evidence_text)}”` : ""}${v.evidence_url ? ` ${extLink(v.evidence_url, esc(t("common.source")))}` : ""}${v.notes ? `<br><span class="muted">${esc(v.notes)}</span>` : ""}</p>` : ""}
-    ${obs.length ? `<table class="ptable"><tr><th>${esc(t("details.obs_source"))}</th><th>${esc(t("details.obs_figure"))}</th><th>${esc(t("details.obs_ppm"))}</th><th></th></tr>
+    ${obs.length ? `<div class="ptable-wrap"><table class="ptable"><tr><th>${esc(t("details.obs_source"))}</th><th>${esc(t("details.obs_figure"))}</th><th>${esc(t("details.obs_ppm"))}</th><th></th></tr>
       ${obs.map((o: Loose) => `<tr class="${o.used ? "" : "muted"}" title="${esc((o.flags || []).join("; "))}">
         <td>${esc(o.source)}${o.kind === "implied" ? ` <span class="small">${esc(t("details.implied"))}</span>` : ""}</td>
         <td class="small">${esc(o.raw || [o.usd && `$${Math.round(o.usd)}`, o.amd && `֏${Math.round(o.amd).toLocaleString("en-US")}`].filter(Boolean).join(" / "))}</td>
         <td>${o.usd_m2 ? `$${o.usd_m2.toLocaleString("en-US")}` : "-"}</td>
         <td>${o.used ? "✓" : (o.flags?.length ? "⚠" : "")}</td></tr>`).join("")}
-    </table>` : ""}
+    </table></div>` : ""}
   </section>`;
 }
 
@@ -132,9 +135,10 @@ function reputation(p: Project) {
     ${r.data === "limited" ? `<p class="small muted">${esc(t("details.rep_limited"))}</p>` : ""}
     ${r.flags?.length ? `<p class="small uncertain">⚠ ${r.flags.map((f: string) => esc(flagText(f))).join(" · ")}</p>` : ""}
     ${bar(t("details.rep_track"), c.track_record, 30)}${bar(t("details.rep_delivery"), c.delivery, 20)}${bar(t("details.rep_legal"), c.legal, 30)}${bar(t("details.rep_validation"), c.validation, 10)}${bar(t("details.rep_transparency"), c.transparency, 10)}
-    ${res.legal_entities?.length ? `<div class="kv"><span>${esc(t("details.legal_entity"))}</span><b>${res.legal_entities.map((e: Loose) => `${esc([e.name_hy, e.name_en].filter(Boolean).join(" / "))}${e.tax_id ? ` <span class="muted small">${esc(t("details.tax_id"))} ${esc(e.tax_id)}</span>` : ""}${e.registry_url ? ` ${extLink(e.registry_url, esc(t("common.registry")), { cls: "src" })}` : ""}${e.source_url && e.source_url !== e.registry_url ? ` ${extLink(e.source_url, esc(t("common.source")), { cls: "src" })}` : ""}`).join("<br>")}</b></div>` : ""}
+    <dl class="kvs">${res.legal_entities?.length ? `<div class="kv"><dt>${esc(t("details.legal_entity"))}</dt><dd>${res.legal_entities.map((e: Loose) => `${esc([e.name_hy, e.name_en].filter(Boolean).join(" / "))}${e.tax_id ? ` <span class="muted small">${esc(t("details.tax_id"))} ${esc(e.tax_id)}</span>` : ""}${e.registry_url ? ` ${extLink(e.registry_url, esc(t("common.registry")), { cls: "src" })}` : ""}${e.source_url && e.source_url !== e.registry_url ? ` ${extLink(e.source_url, esc(t("common.source")), { cls: "src" })}` : ""}`).join("<br>")}</dd></div>` : ""}
     ${res.founded_year ? row(t("details.founded"), esc(res.founded_year)) : ""}
-    ${court.total != null ? `<div class="kv"><span>${esc(t("details.court"))}</span><b>${esc(t("details.court_line", { total: court.total, respondent: court.respondent ?? 0, individuals: court.respondent_by_individuals ?? 0, claimant: court.claimant ?? 0 }))}${court.bankruptcy_as_debtor ? ` · <span class="uncertain">${esc(t("details.court_bankruptcy", { n: court.bankruptcy_as_debtor }))}</span>` : ""}${court.criminal ? ` · <span class="uncertain">${esc(t("details.court_criminal", { n: court.criminal }))}</span>` : ""} · ${esc(t("details.court_since", { n: court.since_2021 ?? 0 }))}</b></div>` : ""}
+    ${court.total != null ? `<div class="kv"><dt>${esc(t("details.court"))}</dt><dd>${esc(t("details.court_line", { total: court.total, respondent: court.respondent ?? 0, individuals: court.respondent_by_individuals ?? 0, claimant: court.claimant ?? 0 }))}${court.bankruptcy_as_debtor ? ` · <span class="uncertain">${esc(t("details.court_bankruptcy", { n: court.bankruptcy_as_debtor }))}</span>` : ""}${court.criminal ? ` · <span class="uncertain">${esc(t("details.court_criminal", { n: court.criminal }))}</span>` : ""} · ${esc(t("details.court_since", { n: court.since_2021 ?? 0 }))}</dd></div>` : ""}
+    </dl>
     ${res.notable_cases?.length ? `<ul class="cases">${res.notable_cases.map((k: Loose) => `<li>${extLink(k.url || "https://datalex.am/?app=AppCaseSearch", esc(k.case_number), { title: t(k.url ? "details.case_open" : "details.case_search") })} <span class="muted small">${esc(tv("tab", k.tab))} ${esc(k.filed || "")}</span> - ${esc(k.why || "")}</li>`).join("")}</ul>` : ""}
     ${res.news_issues?.length ? `<p class="small"><b>${esc(t("details.reported"))}</b></p><ul class="cases">${res.news_issues.map((n: Loose) => `<li>${extLink(n.url, esc(n.title || n.url))} <span class="muted small">${esc(n.date || "")}</span>${n.summary ? ` - ${esc(n.summary)}` : ""}</li>`).join("")}</ul>` : ""}
     ${res.positives?.length ? `<p class="small"><b>${esc(t("details.positives"))}</b> ${res.positives.map((n: Loose) => extLink(n.url, esc(n.title))).join(" · ")}</p>` : ""}
@@ -171,12 +175,13 @@ export function renderDetails(el: HTMLElement, p: Project, openLightbox: (images
         ${p.unverified ? `<p class="unverified-note">${esc(t("details.unverified"))}${p.unverified.reference ? ` ${extLink(p.unverified.reference, esc(t("details.unverified_ref")))}` : ""}</p>` : ""}
       </header>
 
-      <div class="stats">
-        <div><span>${esc(t("details.stat_ppm"))}</span><b class="num">${money(p.usd_m2_min, p.amd_m2_min)}${p.usd_m2_max && p.usd_m2_max !== p.usd_m2_min ? `–${money(p.usd_m2_max, p.amd_m2_max)}` : ""}</b></div>
-        <div><span>${esc(t("details.stat_from"))}</span><b class="num">${compactMoney(p.usd_from, p.amd_from)}</b>${p.min_area_m2 ? `<small>${p.min_area_m2} ${t("common.m2")}</small>` : ""}</div>
-        <div><span>${esc(t("details.stat_ready"))}</span><b>${esc(p.completion ? quarter(p.completion) : (tv("completion_text", p.completion_text) || "-"))}</b><small class="stage stage-${esc((p.stage || "unknown").replace(" ", "-"))}">${esc(stageLabel(p))}${p.sold_out ? esc(t("details.stat_sold")) : ""}</small></div>
-      </div>
+      <dl class="stats">
+        <div><dt>${esc(t("details.stat_ppm"))}</dt><dd class="num">${money(p.usd_m2_min, p.amd_m2_min)}${p.usd_m2_max && p.usd_m2_max !== p.usd_m2_min ? `–${money(p.usd_m2_max, p.amd_m2_max)}` : ""}</dd></div>
+        <div><dt>${esc(t("details.stat_from"))}</dt><dd class="num">${compactMoney(p.usd_from, p.amd_from)}${p.min_area_m2 ? `<small>${p.min_area_m2} ${t("common.m2")}</small>` : ""}</dd></div>
+        <div><dt>${esc(t("details.stat_ready"))}</dt><dd>${esc(p.completion ? quarter(p.completion) : (tv("completion_text", p.completion_text) || "-"))}<small class="stage stage-${esc((p.stage || "unknown").replace(" ", "-"))}">${esc(stageLabel(p))}${p.sold_out ? esc(t("details.stat_sold")) : ""}</small></dd></div>
+      </dl>
       ${p.discount_pct != null ? `<div class="bench">${dealBadge(p)} <span class="muted small">${esc(t("details.bench", { price: money(p.bench_usd_m2, p.bench_usd_m2! * state.rate, t("common.per_m2")), n: p.bench_n! }))}</span></div>` : ""}
+      ${CONFIDENCE[p.price_confidence!] ? `<div class="bench"><span class="muted small">${esc(t("details.trust"))}</span> ${confidenceBadge(p)}</div>` : ""}
 
       <nav class="dnav" aria-label="${esc(t("details.sections"))}">${sections.map((id) => `<button type="button" data-sec="sec-${id}">${esc(t(`details.sec_${id}`))}</button>`).join("")}</nav>
 
@@ -188,12 +193,14 @@ export function renderDetails(el: HTMLElement, p: Project, openLightbox: (images
         </section>` : ""}
         <section>
           <h3>${esc(t("details.details"))}</h3>
+          <dl class="kvs">
           ${row(t("details.kind"), esc(tv("kind", p.kind)))}
           ${row(t("details.floors"), esc(p.floors))}
           ${row(t("details.started"), esc(p.start))}
           ${row(t("details.progress"), p.progress_pct != null && p.stage !== "finished" ? esc(t("details.progress_value", { pct: p.progress_pct })) : "")}
           ${row(t("details.stage_check"), p.stage_check ? `${esc(p.stage_check.evidence || "")}${p.stage_check.imagery ? `<br><span class="muted small">${esc(t("details.satellite", { text: p.stage_check.imagery }))}</span>` : ""}${p.stage_check.evidence_url ? ` ${extLink(p.stage_check.evidence_url, esc(t("common.source")), { cls: "src" })}` : ""}` : "")}
           ${row(t("details.tax"), p.income_tax_refund ? esc(t("details.eligible")) : "")}
+          </dl>
         </section>
         ${completeness(p)}
         ${videos(p.videos)}
@@ -204,18 +211,20 @@ export function renderDetails(el: HTMLElement, p: Project, openLightbox: (images
         ${floorTable(p.prices_by_floor)}
         ${p.last_known_usd_m2 && !p.usd_m2_min ? `<section><h3>${esc(t("details.price"))}</h3><p class="small">${esc(t("details.no_current", { sold: p.sold_out ? t("details.no_current_sold") : "", price: money(p.last_known_usd_m2, p.last_known_amd_m2, t("common.per_m2")) }))}</p></section>` : ""}
         ${priceCheck(p)}
-        ${row(t("details.price_updated"), esc(p.price_updated))}
-        ${row(t("details.currency_raw"), esc(p.currency_raw))}
+        <dl class="kvs">${row(t("details.price_updated"), esc(p.price_updated))}
+        ${row(t("details.currency_raw"), esc(p.currency_raw))}</dl>
       </div>
 
       <div id="sec-developer" class="dsec">${reputation(p) || `<section><h3>${esc(t("details.rep_title"))}</h3><p class="muted small">${esc(t("details.rep_none"))}</p></section>`}</div>
 
       <div id="sec-location" class="dsec">
         <section><h3>${esc(t("details.location"))}</h3>
+          <dl class="kvs">
           ${row(t("details.address"), esc(place))}
           ${row(t("details.address_am"), esc(p.address_am))}
           ${row(t("details.coords"), `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}${precision ? ` <span class="muted small">(${esc(precision)})</span>` : ""}`)}
           ${row(t("details.location_check"), p.location_note ? `${esc(p.location_note)}${p.location_check?.evidence_url ? ` ${extLink(p.location_check.evidence_url, esc(t("common.source")), { cls: "src" })}` : ""}` : "")}
+          </dl>
         </section>
         <section><h3>${esc(t("details.google_check"))}</h3><div id="gplace"></div></section>
       </div>
@@ -223,13 +232,16 @@ export function renderDetails(el: HTMLElement, p: Project, openLightbox: (images
       <div id="sec-contacts" class="dsec">
         <section>
           <h3>${esc(t("details.contacts"))}${p.contacts_via_developer ? ` <span class="small muted">${esc(t("details.contacts_office"))}</span>` : ""}</h3>
+          <dl class="kvs">
           ${row(t("details.phone"), phones)}
           ${row(t("details.email"), p.email ? `<a href="mailto:${esc(p.email)}">${esc(p.email)}</a>` : "")}
           ${row(t("details.sales_office"), esc(p.sales_address))}
           ${row(t("details.hours"), hoursText(p.working_hours))}
+          </dl>
           ${!phones && !p.email ? `<p class="muted small">${esc(t("details.no_contacts"))}</p>` : ""}
         </section>
         <section><h3>${esc(t("details.links"))}</h3><div class="chips">${links(p)}</div></section>
+        ${p.sources?.length ? `<section><h3>${esc(t("details.sources"))}</h3><div class="chips">${sourceLinks(p)}</div></section>` : ""}
       </div>
     </div>`;
 
@@ -237,9 +249,10 @@ export function renderDetails(el: HTMLElement, p: Project, openLightbox: (images
   el.querySelectorAll<HTMLElement>(".dnav button").forEach((b) => b.addEventListener("click", () => {
     const target = el.querySelector<HTMLElement>(`#${b.dataset.sec}`)!;
     const nav = el.querySelector<HTMLElement>(".dnav")!;
+    const grip = panel.querySelector<HTMLElement>(".sheet-grip")?.offsetHeight ?? 0;
     el.dataset.navLock = String(Date.now() + 900);
     el.querySelectorAll(".dnav button").forEach((x) => x.classList.toggle("on", x === b));
-    panel.scrollTo({ top: target.offsetTop - nav.offsetHeight - 8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    panel.scrollTo({ top: target.offsetTop - nav.offsetHeight - grip - 8, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }));
   el.querySelectorAll<HTMLImageElement>("img[data-idx]").forEach((img) => {
     img.addEventListener("click", () => openLightbox(p.images, Number(img.dataset.idx)));

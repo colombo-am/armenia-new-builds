@@ -35,7 +35,8 @@ export function enhanceSelect(select: HTMLSelectElement, { min = MIN_OPTIONS, pl
   const id = select.id || `cbx-${Math.random().toString(36).slice(2)}`;
   list.id = `${id}-list`;
   input.setAttribute("aria-controls", list.id);
-  if (select.labels?.[0] && !select.labels[0].contains(select)) input.setAttribute("aria-label", select.labels[0].textContent!.trim());
+  const labelText = select.labels?.[0]?.querySelector(":scope > span")?.textContent || select.labels?.[0]?.textContent;
+  if (labelText) input.setAttribute("aria-label", labelText.trim());
 
   select.after(wrap);
   wrap.append(input, list);

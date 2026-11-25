@@ -29,7 +29,8 @@
     },
     "quarter": "Q{q} {y}",
     "per_m2": "/m²",
-    "m2": "m²"
+    "m2": "m²",
+    "retry": "Try again"
   },
   "stage": {
     "finished": "Finished",
@@ -102,7 +103,12 @@
     "key_error_why": "The key's <b>Website restrictions</b> do not allow this address, so Maps stops after the first tiles (<code>RefererNotAllowedMapError</code> in the console).",
     "key_error_fix": "Add this URL to the key in Google Cloud Console → APIs &amp; Services → Credentials → your key:",
     "key_error_note": "Changes can take a few minutes to take effect. The project list and the analytics page work without Maps.",
-    "key_error_meta": "Google Maps rejected the API key - see the message on the map."
+    "key_error_meta": "Google Maps rejected the API key - see the message on the map.",
+    "region": "Map",
+    "image_viewer": "Image viewer",
+    "error_load_title": "The map could not be loaded",
+    "error_load_why": "The project list, filters and details below still work.",
+    "error_list": "Browse the project list"
   },
   "popup": {
     "price": "Price",
@@ -150,9 +156,12 @@
     "info_90": "90% or more",
     "hide_sold": "Hide sold out",
     "clean": "No legal red flags",
-    "clear_all": "Clear all",
+    "clear_all": "Reset filters",
     "remove": "Remove filter",
-    "sort_by": "Sort by"
+    "sort_by": "Sort by",
+    "toggle": "Filters",
+    "search": "Search",
+    "remove_named": "Remove filter: {name}"
   },
   "sort": {
     "deal": "Best deal",
@@ -178,7 +187,12 @@
     "info_meter": "Information completeness {pct}%",
     "grade_title": "Developer rating {score}/100",
     "grade_limited": " (limited data)",
-    "unverified": "not verified"
+    "unverified": "not verified",
+    "loading": "Loading projects…",
+    "showing": "{n} of {total} projects",
+    "empty_title": "No projects match these filters",
+    "empty_hint": "Try removing a filter or widening the price range.",
+    "error_title": "The projects could not be loaded"
   },
   "place": {
     "checking": "Checking address with Google…",
@@ -300,7 +314,11 @@
     "no_contacts": "No contacts published. Try the links below.",
     "links": "Links",
     "unverified": "No live source confirms this project's data any more; it stays on the map because it is still mentioned elsewhere.",
-    "unverified_ref": "where it is mentioned"
+    "unverified_ref": "where it is mentioned",
+    "panel": "Project details",
+    "grip": "Expand or collapse details",
+    "sources": "Data sources",
+    "trust": "Price confidence"
   },
   "analytics": {
     "title": "Analytics · New builds in Armenia",
@@ -410,7 +428,8 @@
     "col_removed": "Removed",
     "col_merged": "Merged",
     "col_price_changes": "Price changes ≥10%",
-    "col_stage_changes": "Stage changes"
+    "col_stage_changes": "Stage changes",
+    "chart_aria": "{title}: chart, a table with the same figures follows"
   },
   "cn": {
     "title": "Developer and constructor connections",
@@ -598,5 +617,14 @@
       "street": "street",
       "area": "area"
     }
+  },
+  "a11y": {
+    "skip_list": "Skip to the project list",
+    "skip_main": "Skip to the charts"
+  },
+  "view": {
+    "aria": "Map or list",
+    "map": "Map",
+    "list": "List"
   }
 }
