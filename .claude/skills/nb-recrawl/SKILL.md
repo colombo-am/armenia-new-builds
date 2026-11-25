@@ -20,7 +20,7 @@ Snapshot the output files before crawling. If a scraper fails or returns far few
 
 ## 3. Developer websites (`devsites`)
 - Input: `scraper/developers_master.json` entries with `projects_url`.
-- Split into batches of ~45 and launch background agents (general-purpose) with `project_schema.md` as the output contract, writing `scraper/developer_projects_b<N>.json` (reuse existing file names so the build picks them up). Reference per-developer scrapers are in `scraper/agent_work/devsites_b*/`.
+- Split into batches of ~45 and launch background agents (general-purpose) with `project_schema.md` as the output contract, writing `scraper/developer_projects_b<N>.json` (reuse existing file names so the build picks them up). The earlier per-developer reference scripts (`scraper/agent_work/devsites_b*/`) were removed; `git log -- scraper/agent_work` still has them.
 - Tell agents to keep polite rates, never log in, and rewrite their file incrementally, and to carry a developer's previous records forward when its site fails (give them the combined previous output).
 - When all batches finish, compare per-`source` domain counts old vs new across all `developer_projects_b*.json`; any domain that dropped to 0 without a reported reason was lost — resume that batch's agent to restore it.
 

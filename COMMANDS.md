@@ -29,4 +29,4 @@ node scraper/eregister.ts crawl        # official register: current names, statu
 node scraper/azdarar.ts verify         # official bankruptcy notices (needs an Armenian IP)
 ```
 Key data files: `scraper/sources.json` (source registry), `scraper/developers_master.json`, `scraper/*_verified_*.json` (manual checks), `scraper/developer_reputation_*.json`, `scraper/merge_overrides.json`, `scraper/geo_overrides.json`, `scraper/link_fixes.json` (hand-checked link corrections), `scraper/connections_raw.json` + `scraper/eregister.json` + `scraper/connections_manual.json` + `scraper/family_ties.json` +
-`scraper/azdarar_notices.json` (ownership graph). Agent helper scripts from the initial research are kept in `scraper/agent_work/` for reference.
+`scraper/azdarar_notices.json` (ownership graph). The agent helper scripts from the initial research (`scraper/agent_work/`) were removed; git history keeps them.

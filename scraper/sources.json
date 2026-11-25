@@ -124,7 +124,7 @@
    "name": "developer websites (136)",
    "kind": "developer sites",
    "crawler": "devsites",
-   "script": "scraper/agent_work/devsites_b1..b3 (per-developer reference scripts) + scraper/.agent_schema.md",
+   "script": "agent-driven, scraper/.agent_schema.md (earlier reference scripts in git history: scraper/agent_work/devsites_b1..b3)",
    "method": "Agent-driven per developer; list in scraper/developers_master.json (projects_url). Output developer_projects_b*.json.",
    "status": "ok",
    "last_crawled": "2026-11-06"
