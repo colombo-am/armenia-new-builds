@@ -459,7 +459,7 @@ function stubClient(fixtures: Any[], seen: string[] = [], forbidSuccess = false)
     const f = fixtures.find((x) => x.method === (body === null ? "GET" : "POST") && x.url === url && x.body === body);
     if (!f || (f.status ?? 200) !== 200) throw new HTTPError(url, f ? f.status : 404);
     if (forbidSuccess) assert.fail(`${url} should have been served from the cache`);
-    return { text: f.text, headers: Object.fromEntries(Object.entries(f.headers ?? {}).map(([k, v]) => [k.toLowerCase(), v])) };
+    return { text: f.text, headers: Object.fromEntries(Object.entries(f.headers ?? {}).map(([k, v]) => [k.toLowerCase(), String(v)])) };
   };
 }
 
