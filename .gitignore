@@ -46,3 +46,4 @@ tasks/
 
 # TypeScript port
 node_modules/
+web/js/
