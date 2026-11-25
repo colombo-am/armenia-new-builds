@@ -47,9 +47,8 @@ function floatRepr(x: number): string {
 }
 
 function quoteString(s: string, ensureAscii: boolean): string {
-  let out = JSON.stringify(s);
-  if (ensureAscii) out = out.replace(/[\u007f-￿]/gu, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
-  return out.replace(/[\u007f]/g, ensureAscii ? "\\u007f" : "\u007f");
+  const out = JSON.stringify(s);
+  return ensureAscii ? out.replace(/[^\u0020-\u007e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`) : out;
 }
 
 export interface DumpOptions {
