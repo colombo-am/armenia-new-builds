@@ -43,3 +43,6 @@ scraper/.cache_eregister/
 
 # local agent tasks and scratch
 tasks/
+
+# TypeScript port
+node_modules/
