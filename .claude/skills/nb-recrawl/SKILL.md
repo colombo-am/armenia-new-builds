@@ -13,9 +13,8 @@ Work from the `armenia-new-builds` folder. Read `LEARNINGS.md` and `scraper/sour
 - Skip sources with status `blocked`/`dead` in `scraper/sources.json` unless the user names them.
 
 ## 2. Crawl scripted sources
-Use a Python that has `shapely` for the build (`python3.14` on this machine; Homebrew `python3` 3.15 lacks it).
 ```
-python3 scraper/pipeline.py crawl --only karucapatoxic,extra,catalogs [--fresh] [--extra-sources geoln,dignisi]
+node scraper/pipeline.ts crawl --only karucapatoxic,extra,catalogs [--fresh] [--extra-sources geoln,dignisi]
 ```
 Snapshot the output files before crawling. If a scraper fails or returns far fewer projects than last time (compare per-source counts) — or a field (status, completion, price) suddenly goes empty for a whole source — inspect the site, fix the scraper minimally, re-run, and record the cause. Never solve captchas: mark the source `blocked` (extra_sources.py carries its last records forward).
 
@@ -27,13 +26,13 @@ Snapshot the output files before crawling. If a scraper fails or returns far few
 
 ## 4. Enrich + build + diff
 ```
-python3 scraper/pipeline.py crawl --only enrich
-python3 scraper/pipeline.py build
+node scraper/pipeline.ts crawl --only enrich
+node scraper/pipeline.ts build
 ```
 Open the new `scraper/reports/diff-*.md`. Investigate anomalies before accepting: mass removals (scraper broke), price jumps > 40 % (unit/currency slip), pins moved > 1 km (bad source coordinates). Fix or add overrides, rebuild.
 
 ## 5. Queue follow-up checks
-`python3 scraper/pipeline.py audit all` and tell the user how many items each `/nb-verify` kind would re-check.
+`node scraper/pipeline.ts audit all` and tell the user how many items each `/nb-verify` kind would re-check.
 
 ## 6. Self-improve and commit
 Follow `../SELF_IMPROVEMENT.md` (record, promote, verify, commit `nb-recrawl: …`, report).

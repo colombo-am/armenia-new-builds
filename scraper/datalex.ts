@@ -25,6 +25,8 @@ export const INDEX_FILE = join(HERE, "datalex_cases.json");
 /** Where the cache and the committed index live; tests point this at a temporary directory (module exports can't be stubbed). */
 export const paths = { cacheDir: CACHE_DIR, indexFile: INDEX_FILE };
 export const MIN_INTERVAL = 1.5;
+/** Mutable pause between requests; callers sharing the cache across agents raise `rate.minInterval` (Python assigned `MIN_INTERVAL`). */
+export const rate = { minInterval: MIN_INTERVAL };
 /** tab -> [grid, caseTypeID] */
 export const CASE_TYPES: Record<string, [string, number]> = {
   civil: ["datalex_civ_case_info", 2],
@@ -100,7 +102,7 @@ async function throttle(): Promise<void> {
     } catch {
       last = 0;
     }
-    const wait = MIN_INTERVAL - (Date.now() / 1000 - last);
+    const wait = rate.minInterval - (Date.now() / 1000 - last);
     if (wait > 0) await sleep(wait * 1000);
     writeFileSync(stamp, String(Date.now() / 1000), "utf8");
   });

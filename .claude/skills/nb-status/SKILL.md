@@ -5,7 +5,7 @@ description: Show the state of the Armenia new-builds dataset — project/source
 
 # nb-status
 
-1. Run `python3 scraper/pipeline.py status` from the `armenia-new-builds` folder.
+1. Run `node scraper/pipeline.ts status` from the `armenia-new-builds` folder.
 2. Read `scraper/sources.json`: list sources whose `last_crawled` is older than 30 days or whose status is not `ok`.
 3. If `scraper/reports/` has a latest `diff-*.md`, summarise it in 3–5 lines.
 4. Check `git status --short` for uncommitted data or skill edits.

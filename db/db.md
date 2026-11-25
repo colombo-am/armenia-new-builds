@@ -5,11 +5,11 @@ Nothing else is needed to query it: `sqlite3 db/armenia-new-builds.sqlite`, or o
 for SQLite, DBeaver, TablePlus, DuckDB, pandas, etc.
 
 The file is generated from `web/data/projects.json` (the dataset the web app loads) plus
-`scraper/sources.json` (the source registry). `python3 scraper/pipeline.py build` regenerates it
+`scraper/sources.json` (the source registry). `node scraper/pipeline.ts build` regenerates it
 after every dataset build; to rebuild it alone:
 
 ```bash
-python3 scraper/export_db.py
+node scraper/export_db.ts
 ```
 
 <!-- counts -->
@@ -90,7 +90,7 @@ All keyed by `project_id`.
 
 - **`project_sources`** — every site this project was found on (`name`, `url`). Projects are merged
   across sources, so one project often has several. `dead` and `checked` record a page that is gone
-  according to the last link audit (`scraper/audit_links.py`): `404`, `dns` (the domain no longer
+  according to the last link audit (`scraper/audit_links.ts`): `404`, `dns` (the domain no longer
   exists), `unreachable` or `parked`; such links are kept as provenance, not deleted. `content` records
   a page that answers but was not confirmed, as `changed:<reason>` (it no longer names this project,
   redirects home, …) or `unverified:<reason>` (captcha, login wall, only a partial match).
@@ -132,12 +132,12 @@ Child tables, which together are the evidence behind every grade:
   yourself), `news` (negative coverage with date and summary), `positive` (awards and completed
   projects), `searched_name` (the name variants searched, which is what the case counts in
   `developers.court_*` were collected under). Every link here is checked by the link audit
-  (`scraper/audit_links.py`, and in a browser by `audit_links_browser.py`); its verdicts are
+  (`scraper/audit_links.ts`, and in a browser by `audit_links_browser.ts`); its verdicts are
   published in `web/data/link_status.json` and shown as marks on the links in the UI.
 
 ### `connection_nodes` / `connection_edges`
 The ownership graph behind the connections card on the analytics page, built by
-`scraper/connections.py` from the state register of legal entities and its beneficial-owner data
+`scraper/connections.ts` from the state register of legal entities and its beneficial-owner data
 (e-register.moj.am, read through karg.am) plus bankruptcy cases from datalex.am.
 
 - **`connection_nodes`** — one row per developer (`dev:<slug>`), registered company (`co:<tax id>`)
@@ -174,7 +174,7 @@ dataset only). Every build appends one snapshot per dataset date to `web/data/hi
 committed source of these tables; a rebuild on the same day replaces that day's snapshot.
 
 - **`snapshots`** — one row per dataset date: `origin` is `backfill` (recovered from the git history
-  of `projects.json`), `build` (a manual `pipeline.py build`) or `refresh` (the scheduled refresh
+  of `projects.json`), `build` (a manual `pipeline.ts build`) or `refresh` (the scheduled refresh
   workflow), plus the commit, project count and exchange rate of that day.
 - **`project_history`** — every project as it stood on each date: price per m², stage, price
   confidence, type, region, district, developer and rating.

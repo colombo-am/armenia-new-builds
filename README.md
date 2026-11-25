@@ -21,12 +21,12 @@ Current snapshot: 680 projects, 331 developers, 132 sources, data generated 2026
 
 | Path | What it is |
 | --- | --- |
-| `web/` | The static site: two HTML pages, CSS, plain ES modules, `web/data/projects.json`, `connections.json` and `history.json` |
+| `web/` | The static site: two HTML pages, CSS, TypeScript modules in `web/src` (compiled into `web/js`), `web/data/projects.json`, `connections.json` and `history.json` |
 | `web/i18n/` | UI dictionaries: `am.json` (Armenian, the default) and `en.json`, the same nested keys in both; `?lang=en` or the globe button switches |
 | `scraper/` | Crawlers, the merge/normalize/score pipeline, verification data, source registry, publish gate |
 | `db/` | Generated SQLite database and its documentation |
-| `build.py` | Builds `dist/` for static hosting |
-| `serve.py` | Local dev server on http://localhost:5190 (IPv4 + IPv6) |
+| `build.ts` | Builds `dist/` for static hosting |
+| `serve.ts` | Local dev server on http://localhost:5190 (IPv4 + IPv6) |
 | `.claude/skills/` | Self-improving data commands (`/nb-status`, `/nb-recrawl`, …), see [COMMANDS.md](COMMANDS.md) |
 | `.github/` | CI, GitHub Pages deploy and the monthly data refresh |
 
@@ -35,7 +35,7 @@ step plus a generated `config.js`.
 
 ## Requirements
 
-- Python 3.10+ (standard library only for building and serving)
+- Node.js 24+ (`npm install`; the scrapers and tools run as `node file.ts`, the pages are compiled with `npm run build:web`)
 - A Google Maps JavaScript API key with **Maps JavaScript API**, **Places API (New)**,
   **Geocoding API** and **Map Tiles API** (for photorealistic 3D) enabled
 
@@ -43,17 +43,37 @@ step plus a generated `config.js`.
 
 ```bash
 cp web/config.example.js web/config.js   # then paste your key, or:
-echo 'GOOGLE_MAP_API_KEY=your-key' > .env && python3 scraper/make_config.py
-python3 serve.py 5190
+echo 'GOOGLE_MAP_API_KEY=your-key' > .env && node scraper/make_config.ts
+node serve.ts 5190
 ```
 
 Open http://localhost:5190. The Maps key must allow `localhost` under **Website restrictions**, or
 Google shows "Oops! Something went wrong".
 
+## Running with pm2
+
+`ecosystem.config.cjs` defines the local processes (run `npm install` first):
+
+```bash
+pm2 start ecosystem.config.cjs --only armenia-new-builds-web,armenia-new-builds-build   # http://localhost:8767 + tsc --watch for web/src
+pm2 start ecosystem.config.cjs --only armenia-new-builds-pipeline-build                 # rebuild the dataset once
+pm2 start ecosystem.config.cjs --only armenia-new-builds-pipeline-status                # dataset health once
+pm2 delete armenia-new-builds-web armenia-new-builds-build                              # stop them again
+```
+
+The pipeline entries run once and never restart or run on a schedule: the monthly refresh runs in
+GitHub Actions. Crawls are slow, so they are not in the file; use `node scraper/pipeline.ts crawl`.
+
+## Tests
+
+```bash
+npm run check    # tsc for scraper/ and web/, then node --test
+```
+
 ## Build
 
 ```bash
-GOOGLE_MAP_API_KEY=your-key python3 build.py
+GOOGLE_MAP_API_KEY=your-key node build.ts
 ```
 
 Writes `dist/` (~17 MB): both pages, CSS, JS, `data/projects.json`, the SQLite database under
@@ -66,7 +86,7 @@ is read from the environment first, then from `.env`, so CI can inject it as a s
 ## Publishing
 
 `.github/workflows/pages.yml` builds `dist/` on every push to `main` that touches `web/`, `db/` or
-`build.py` and deploys it with GitHub Pages (Settings → Pages → Source: **GitHub Actions**). It needs
+`build.ts` and deploys it with GitHub Pages (Settings → Pages → Source: **GitHub Actions**). It needs
 the secret `GOOGLE_MAP_API_KEY` (and optionally the variable `GOOGLE_MAP_ID`); restrict the key to
 `https://colombo-am.github.io/*` under **Website restrictions**. Every path in `web/` is relative, so
 the site works under any sub-path.
@@ -76,12 +96,12 @@ the site works under any sub-path.
 The site reads a single file, `web/data/projects.json`, built by the scraper pipeline:
 
 ```bash
-python3 scraper/pipeline.py status          # dataset health
-python3 scraper/pipeline.py crawl           # re-crawl sources
-python3 scraper/pipeline.py build           # rebuild projects.json + a change report
-python3 scraper/export_db.py                # rebuild the SQLite database
-python3 scraper/audit_links.py              # re-test every link the pages show → web/data/link_status.json
-python3 scraper/connections.py crawl        # rebuild the ownership graph (registry + court records)
+node scraper/pipeline.ts status          # dataset health
+node scraper/pipeline.ts crawl           # re-crawl sources
+node scraper/pipeline.ts build           # rebuild projects.json + a change report
+node scraper/export_db.ts                # rebuild the SQLite database
+node scraper/audit_links.ts              # re-test every link the pages show → web/data/link_status.json
+node scraper/connections.ts crawl        # rebuild the ownership graph (registry + court records)
 ```
 
 Prices are asking prices published by developers and aggregators, reconciled across sources and
@@ -101,8 +121,8 @@ bankruptcy, and anything else as a pending case. Of the developer-to-company lin
 recorded in the reputation research and 147 on an exact name match in the register — the view labels which
 is which — and 80 legal entities that could not be matched are left out rather than guessed.
 
-azdarar.am blocks requests from outside Armenia, so `scraper/azdarar.py` is meant to be run from a
-machine that can reach it (`python3 scraper/azdarar.py check` says whether this one can). `verify`
+azdarar.am blocks requests from outside Armenia, so `scraper/azdarar.ts` is meant to be run from a
+machine that can reach it (`node scraper/azdarar.ts check` says whether this one can). `verify`
 looks up every flagged company, writes `scraper/azdarar_notices.json`, and the next
 `connections.py build` uses those notices as the authority for a bankruptcy status and links them
 from the company. Without that file the site still works — it links the bulletin instead of quoting it.
@@ -120,7 +140,7 @@ from Actions → Data refresh, with a `full`/`quick` mode and a spend cap). It f
 `.github/refresh/prompt.md`: the `/nb-refresh` skills (recrawl, discovery of new projects and
 sources, verification of every new or changed figure, reputation, connections), then a rebuild.
 
-Nothing reaches the public pages without passing `scraper/publish_gate.py` against the last
+Nothing reaches the public pages without passing `scraper/publish_gate.ts` against the last
 published dataset: a new project without a checked location is held back, an unverified price is
 removed from a new project, and an unverified price jump of 30 % or more, an unchecked stage
 regression or an unchecked 1 km move on an existing project is reverted to the published value.

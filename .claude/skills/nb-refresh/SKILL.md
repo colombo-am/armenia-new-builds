@@ -13,7 +13,7 @@ Orchestrates the other skills in order. Work from the `armenia-new-builds` folde
 3. Unless `--quick`: `/nb-discover-sources` (time-box to the highest-yield leads in its LEARNINGS).
 4. `/nb-verify all` — only the queues produced after the recrawl.
 5. Unless `--quick`: `/nb-reputation all-unresearched`, plus developers whose grade is D/E.
-6. Final `python3 scraper/pipeline.py build`, open the app, confirm no console errors, and compare `status` before/after.
+6. Final `node scraper/pipeline.ts build`, open the app, confirm no console errors, and compare `status` before/after.
 7. Report: totals before → after, biggest changes (from diff reports), what each skill learned, and decisions needed.
 
 Self-improvement: each sub-skill runs its own loop; here, record orchestration issues (ordering, timing, agent limits, costs) in `LEARNINGS.md` and adjust this sequence when a step proves unnecessary or missing. Commit `nb-refresh: …`.
