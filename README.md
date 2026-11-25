@@ -55,7 +55,7 @@ Google shows "Oops! Something went wrong".
 `ecosystem.config.cjs` defines the local processes (run `npm install` first):
 
 ```bash
-pm2 start ecosystem.config.cjs --only armenia-new-builds-web,armenia-new-builds-build   # http://localhost:8767 + tsc --watch for web/src
+pm2 start ecosystem.config.cjs --only armenia-new-builds-web,armenia-new-builds-build   # http://localhost:5190 + tsc --watch for web/src
 pm2 start ecosystem.config.cjs --only armenia-new-builds-pipeline-build                 # rebuild the dataset once
 pm2 start ecosystem.config.cjs --only armenia-new-builds-pipeline-status                # dataset health once
 pm2 delete armenia-new-builds-web armenia-new-builds-build                              # stop them again

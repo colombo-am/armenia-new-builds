@@ -2,7 +2,7 @@
  * pm2 processes for armenia-new-builds.
  *
  *   npm install
- *   pm2 start ecosystem.config.cjs --only armenia-new-builds-web,armenia-new-builds-build   # site on http://localhost:8767
+ *   pm2 start ecosystem.config.cjs --only armenia-new-builds-web,armenia-new-builds-build   # site on http://localhost:5190 (the port the Maps key allows)
  *   pm2 start ecosystem.config.cjs --only armenia-new-builds-pipeline-build                 # rebuild the dataset now
  *   pm2 start ecosystem.config.cjs --only armenia-new-builds-pipeline-status                # dataset health
  *
@@ -18,7 +18,7 @@ module.exports = {
     {
       name: "armenia-new-builds-web",
       script: "node",
-      args: "serve.ts 8767",
+      args: "serve.ts 5190",
       interpreter: "none",
     },
     {
