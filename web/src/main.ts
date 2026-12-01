@@ -311,10 +311,15 @@ function watchForAuthError() {
 
 let openLightbox: (images: string[] | undefined, start?: number) => void = () => {};
 
-/** Opens the map in the view whose button the page marks as on (Photo 3D by default). */
+/** Yerevan's centre, and a 2D zoom whose 3D camera range (about 36 km) frames the whole city. */
+const YEREVAN = { lat: 40.1792, lng: 44.5133 };
+const YEREVAN_ZOOM = 14;
+
+/** Opens the map in the view whose button the page marks as on (Photo 3D by default), centred on Yerevan unless a project is selected. */
 async function initialMapView() {
   const mode = $("viewmode").querySelector<HTMLElement>("button.on")?.dataset.mode ?? "2d";
   if (mode === "2d" || !(await app.mapApi.ready.then(() => true, () => false))) return;
+  if (mode === "photo" && !app.selectedId) app.mapApi.map.moveCamera({ center: YEREVAN, zoom: YEREVAN_ZOOM });
   await app.mapApi.setView(mode);
   $("ctrl3d").hidden = mode !== "photo" || document.body.classList.contains("map-failed");
 }
