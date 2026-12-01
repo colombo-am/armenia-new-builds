@@ -6,13 +6,13 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: full = recrawl, discovery, verification, reputation; quick = cached recrawl and verification
+        description: full = update existing projects, then discover new ones with the budget left; quick = update only
         type: choice
         options: [full, quick]
         default: full
       budget:
-        description: Maximum Anthropic spend for this run, USD
-        default: "250"
+        description: Maximum Anthropic spend for this run (both phases together), USD
+        default: "5"
 
 permissions:
   contents: write
@@ -29,7 +29,7 @@ jobs:
     timeout-minutes: 340
     env:
       MODE: ${{ inputs.mode || 'full' }}
-      BUDGET: ${{ inputs.budget || '250' }}
+      BUDGET: ${{ inputs.budget || '5' }}
       HISTORY_ORIGIN: refresh
       GATE_ROOT: ${{ github.workspace }}
     steps:
@@ -55,22 +55,59 @@ jobs:
           echo "BASE=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
           echo "GIT_STATE=$({ cat .git/config; find .git/hooks -type f -exec sha256sum {} + | sort; } | sha256sum | cut -c1-64)" >> "$GITHUB_ENV"
 
+      # Two phases under one spend cap: the update of existing projects must finish (or the run fails);
+      # discovery then gets what is left, and its changes are dropped if it does not finish, so a
+      # budget stop never costs the update.
       - name: Refresh with Claude
         timeout-minutes: 280
         shell: bash
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
-          set -euo pipefail
-          sed -e "s/{{MODE}}/$MODE/" -e "s/{{BASE}}/$BASE/g" .github/refresh/prompt.md > "$RUNNER_TEMP/prompt.md"
-          claude -p "$(cat "$RUNNER_TEMP/prompt.md")" \
-            --model claude-opus-5-5 \
-            --max-budget-usd "$BUDGET" \
-            --max-turns 2000 \
-            --mcp-config .github/refresh/mcp.json --strict-mcp-config \
-            --dangerously-skip-permissions \
-            --output-format stream-json --verbose \
-            | tee "$RUNNER_TEMP/claude.jsonl" | jq -rc 'select(.type == "result") // empty'
+          set -uo pipefail
+          # $1 prompt file, $2 budget in USD; prints the phase's cost, returns 0 only if Claude finished.
+          phase() {
+            sed -e "s/{{BASE}}/$BASE/g" ".github/refresh/$1" .github/refresh/rules.md > "$RUNNER_TEMP/prompt.md"
+            : > "$RUNNER_TEMP/phase.jsonl"
+            claude -p "$(cat "$RUNNER_TEMP/prompt.md")" \
+              --model claude-opus-5-5 \
+              --max-budget-usd "$2" \
+              --max-turns 2000 \
+              --mcp-config .github/refresh/mcp.json --strict-mcp-config \
+              --dangerously-skip-permissions \
+              --output-format stream-json --verbose \
+              | tee -a "$RUNNER_TEMP/claude.jsonl" "$RUNNER_TEMP/phase.jsonl" | jq -rc 'select(.type == "result") // empty' >&2
+            local code=$?
+            local last
+            last=$(jq -c 'select(.type == "result")' "$RUNNER_TEMP/phase.jsonl" | tail -n 1)
+            [ -n "$last" ] || last='{}'
+            jq -r '.total_cost_usd // 0' <<< "$last"
+            [ "$code" -eq 0 ] && [ "$(jq -r '.is_error == false and .subtype == "success"' <<< "$last")" = "true" ]
+          }
+
+          if ! spent=$(phase prompt.md "$BUDGET"); then
+            echo "::error::The update phase did not finish (spent \$$spent of \$$BUDGET); nothing is published."
+            exit 1
+          fi
+          echo "Update phase finished: \$$spent of \$$BUDGET."
+          [ "$MODE" = "full" ] || exit 0
+
+          left=$(awk -v b="$BUDGET" -v s="$spent" 'BEGIN { printf "%.2f", b - s }')
+          if awk -v l="$left" 'BEGIN { exit !(l < 1) }'; then
+            echo "Only \$$left left; skipping discovery."
+            exit 0
+          fi
+          git add -A
+          snapshot=$(git stash create)
+          git reset -q
+          if more=$(phase discover.md "$left"); then
+            echo "Discovery finished: \$$more of \$$left."
+          else
+            echo "::warning::Discovery did not finish (\$$more of \$$left); publishing the update without it."
+            git reset -q --hard "$BASE"
+            git clean -fdq
+            [ -z "$snapshot" ] || git stash apply -q "$snapshot"
+          fi
 
       # This repository is public: nothing Claude wrote may carry the key into a commit.
       - name: Reject a leaked key

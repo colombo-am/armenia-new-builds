@@ -136,9 +136,12 @@ are hidden behind a checkbox and labelled unverified.
 ## Automatic data refresh
 
 `.github/workflows/refresh.yml` runs Claude Code headless on the 1st of every month (and on demand
-from Actions → Data refresh, with a `full`/`quick` mode and a spend cap). It follows
-`.github/refresh/prompt.md`: the `/nb-refresh` skills (recrawl, discovery of new projects and
-sources, verification of every new or changed figure, reputation, connections), then a rebuild.
+from Actions → Data refresh, with a `full`/`quick` mode and a spend cap, $5 by default) in two phases
+under that one cap. First it updates the projects already on the map (`.github/refresh/prompt.md`:
+cached recrawl, verification of every changed figure, rebuild); the run fails if this does not
+finish. In `full` mode it then looks for new projects and developers with whatever budget is left
+(`.github/refresh/discover.md`: discovery, verification, reputation, connections, rebuild); if that
+phase runs out of budget its changes are discarded and the update is published on its own.
 
 Nothing reaches the public pages without passing `scraper/publish_gate.ts` against the last
 published dataset: a new project without a checked location is held back, an unverified price is
@@ -150,8 +153,8 @@ projects vanishing) fail the run. Held and reverted items are listed in
 snapshot to `web/data/history.json`, and start the Pages deploy.
 
 One-time setup: add the secret `ANTHROPIC_API_KEY`, ideally a key from a dedicated Console
-workspace with its own monthly spend limit. A full run costs roughly $150–250; start with a manual
-`quick` run and a low budget. The run reads arbitrary web pages with write access to the
+workspace with its own monthly spend limit. A complete update plus discovery has cost $50 or more, so
+the default $5 cap may stop the update phase; raise the budget for a manual run if it does. The run reads arbitrary web pages with write access to the
 checkout; the workflow keeps the GitHub token out of Claude's step, rejects changes to
 `.github/` and the gate, refuses to publish if the API key appears in any file, and the gate
 re-checks the data, but a dedicated key with a spend limit keeps the remaining risk bounded.
