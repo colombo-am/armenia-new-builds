@@ -311,6 +311,14 @@ function watchForAuthError() {
 
 let openLightbox: (images: string[] | undefined, start?: number) => void = () => {};
 
+/** Opens the map in the view whose button the page marks as on (Photo 3D by default). */
+async function initialMapView() {
+  const mode = $("viewmode").querySelector<HTMLElement>("button.on")?.dataset.mode ?? "2d";
+  if (mode === "2d" || !(await app.mapApi.ready.catch(() => false))) return;
+  await app.mapApi.setView(mode);
+  $("ctrl3d").hidden = mode !== "photo" || document.body.classList.contains("map-failed");
+}
+
 async function main() {
   const initial = parseHash(location.hash); // before anything rewrites the URL
   // The data needs no dictionary, so it downloads while the translations load.
@@ -344,6 +352,7 @@ async function main() {
     enhanceLongSelects();
     applyUrlState(initial);
     syncUrl("replace");
+    void initialMapView();
   } catch (err) {
     console.error(err);
     $("meta-line").textContent = t("common.load_failed", { error: (err as Error).message });
