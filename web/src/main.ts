@@ -314,7 +314,7 @@ let openLightbox: (images: string[] | undefined, start?: number) => void = () =>
 /** Opens the map in the view whose button the page marks as on (Photo 3D by default). */
 async function initialMapView() {
   const mode = $("viewmode").querySelector<HTMLElement>("button.on")?.dataset.mode ?? "2d";
-  if (mode === "2d" || !(await app.mapApi.ready.catch(() => false))) return;
+  if (mode === "2d" || !(await app.mapApi.ready.then(() => true, () => false))) return;
   await app.mapApi.setView(mode);
   $("ctrl3d").hidden = mode !== "photo" || document.body.classList.contains("map-failed");
 }
