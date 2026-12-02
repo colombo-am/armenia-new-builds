@@ -81,6 +81,12 @@ Writes `dist/` (~17 MB): both pages, CSS, JS, `data/projects.json`, the SQLite d
 is read from the environment first, then from `.env`, so CI can inject it as a secret. Options:
 `--out <dir>`, `--no-db`.
 
+The build also writes the files search engines and LLMs read (`seo.ts`): description, canonical,
+hreflang and Open Graph tags plus `WebSite`/`Dataset` JSON-LD in the two pages, a no-JavaScript summary,
+one static page per project under `projects/` (linking back to `index.html#p=<id>`), `projects/index.html`,
+`sitemap.xml`, `llms.txt` and `llms-full.txt`. Absolute URLs use `SITE_URL` (default
+`https://colombo-am.github.io/armenia-new-builds/`).
+
 `dist/` is git-ignored — it is a build artifact, rebuilt on every deploy.
 
 ## Publishing

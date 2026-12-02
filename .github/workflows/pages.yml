@@ -3,7 +3,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["web/**", "web/src/**", "db/**", "build.py", "build.ts", "package.json", "package-lock.json", ".github/workflows/pages.yml"]
+    paths: ["web/**", "web/src/**", "db/**", "build.py", "build.ts", "seo.ts", "package.json", "package-lock.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:

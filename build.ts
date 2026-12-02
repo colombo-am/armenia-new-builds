@@ -15,6 +15,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync,
 import { dirname, join, relative, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { clock, pyDumps } from "./scraper/pycompat.ts";
+import * as seo from "./seo.ts";
 
 export const ROOT = import.meta.dirname;
 export const WEB = join(ROOT, "web");
@@ -119,6 +120,28 @@ export function writeVersion(out: string): VersionInfo {
   return info;
 }
 
+/**
+ * Add the search and LLM files: head tags and a no-JS summary in the two pages, per-project pages, the
+ * project list, sitemap.xml, llms.txt and llms-full.txt. The site URL comes from `SITE_URL` (default
+ * the GitHub Pages address). Returns the number of files written.
+ */
+export function writeSeo(out: string, site: string = seo.siteUrl(process.env.SITE_URL)): number {
+  const { meta, projects } = JSON.parse(readFileSync(join(WEB, "data", "projects.json"), "utf8")) as { meta: seo.Meta; projects: seo.Project[] };
+  const dict = (lang: string) => JSON.parse(readFileSync(join(WEB, "i18n", `${lang}.json`), "utf8")).stage as Record<string, string>;
+  const stages: seo.StageLabels = { en: dict("en"), hy: dict("am") };
+  for (const page of ["index.html", "analytics.html"]) {
+    const path = join(out, page);
+    const body = page === "index.html" ? seo.noscriptSummary(meta) : "";
+    writeFileSync(path, seo.injectSeo(readFileSync(path, "utf8"), seo.headTags(page, meta, site), body), "utf8");
+  }
+  const files = seo.seoFiles(projects, meta, stages, site);
+  for (const f of files) {
+    mkdirSync(dirname(join(out, f.path)), { recursive: true });
+    writeFileSync(join(out, f.path), f.content, "utf8");
+  }
+  return files.length;
+}
+
 function dirSize(dir: string): number {
   let size = 0;
   for (const e of readdirSync(dir, { recursive: true, withFileTypes: true })) {
@@ -146,6 +169,7 @@ export function main(argv: string[] = process.argv.slice(2)): number {
     writeFileSync(join(out, "config.js"), `window.APP_CONFIG = ${pyDumps(config)};\n`, "utf8");
     files += 1;
     if (!values["no-db"]) files += copyDb(out);
+    files += writeSeo(out);
     const info = writeVersion(out);
 
     console.log(`${out} — ${files} files, ${(dirSize(out) / 1e6).toFixed(1)} MB`);
