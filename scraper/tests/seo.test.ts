@@ -104,5 +104,16 @@ test("llms files describe the dataset and list each project once", () => {
   const full = seo.llmsFullTxt([ZARD, EVIL], META, STAGES, SITE);
   assert.match(full, /- \[Zard residential area\]\(https:\/\/example.org\/nb\/projects\/kp-201.html\): Apartments in Kotayk \(other\), Kotayk, Armenia by Zover Estates/);
   assert.equal(full.match(/^- \[/gm)?.length, 2);
-  assert.equal(seo.seoFiles([ZARD, EVIL], META, STAGES, SITE).length, 6);
+  assert.equal(seo.seoFiles([ZARD, EVIL], META, STAGES, SITE).length, 7);
+});
+
+test("indexNowBody lists the sitemap pages under the site with the key file location", () => {
+  const body = seo.indexNowBody(seo.sitemap([ZARD], META, SITE), SITE);
+  assert.equal(body.host, "example.org");
+  assert.equal(body.keyLocation, `${SITE}${seo.INDEXNOW_KEY}.txt`);
+  assert.equal(body.urlList.length, 4);
+  assert.ok(body.urlList.every((u) => u.startsWith(SITE)));
+  assert.throws(() => seo.indexNowBody(seo.sitemap([ZARD], META, SITE), "https://other.org/"));
+  const key = seo.seoFiles([ZARD], META, STAGES, SITE).find((f) => f.path === `${seo.INDEXNOW_KEY}.txt`);
+  assert.equal(key?.content, seo.INDEXNOW_KEY);
 });

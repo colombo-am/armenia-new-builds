@@ -42,6 +42,8 @@ export interface StageLabels { en: Record<string, string>; hy: Record<string, st
 export interface PageFile { path: string; content: string }
 
 const PROJECTS_DIR = "projects";
+/** IndexNow key (public by design): served as `<key>.txt` so Bing, Yandex and others accept our pings. */
+export const INDEXNOW_KEY = "c667b429aafef1b8d0b467af423bb510";
 const MAX_DESCRIPTION = 300;
 
 /** Escape text for HTML element content and quoted attribute values. */
@@ -299,6 +301,21 @@ ${lines.join("\n")}
 `;
 }
 
+/** The page addresses listed in a sitemap.xml. */
+export function sitemapUrls(xml: string): string[] {
+  return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]!.replace(/&#38;/g, "&"));
+}
+
+/**
+ * IndexNow request body for every page in the sitemap; the key file sits at the site root, so only
+ * addresses under the site are accepted.
+ */
+export function indexNowBody(xml: string, site: string) {
+  const urlList = sitemapUrls(xml).filter((u) => u.startsWith(site));
+  if (!urlList.length) throw new Error("sitemap lists no pages under the site URL");
+  return { host: new URL(site).host, key: INDEXNOW_KEY, keyLocation: `${site}${INDEXNOW_KEY}.txt`, urlList };
+}
+
 /** Every generated file, paths relative to the site root. */
 export function seoFiles(projects: Project[], meta: Meta, stages: StageLabels, site: string): PageFile[] {
   return [
@@ -307,5 +324,6 @@ export function seoFiles(projects: Project[], meta: Meta, stages: StageLabels, s
     { path: "sitemap.xml", content: sitemap(projects, meta, site) },
     { path: "llms.txt", content: llmsTxt(meta, site) },
     { path: "llms-full.txt", content: llmsFullTxt(projects, meta, stages, site) },
+    { path: `${INDEXNOW_KEY}.txt`, content: INDEXNOW_KEY },
   ];
 }

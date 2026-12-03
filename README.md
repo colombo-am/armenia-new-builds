@@ -85,7 +85,8 @@ The build also writes the files search engines and LLMs read (`seo.ts`): descrip
 hreflang and Open Graph tags plus `WebSite`/`Dataset` JSON-LD in the two pages, a no-JavaScript summary,
 one static page per project under `projects/` (linking back to `index.html#p=<id>`), `projects/index.html`,
 `sitemap.xml`, `llms.txt` and `llms-full.txt`. Absolute URLs use `SITE_URL` (default
-`https://colombo-am.github.io/armenia-new-builds/`).
+`https://colombo-am.github.io/armenia-new-builds/`). After each deploy, `indexnow.ts` sends the sitemap's pages to IndexNow
+(Bing, Yandex and others), using the public key file the build writes at the site root.
 
 `dist/` is git-ignored — it is a build artifact, rebuilt on every deploy.
 

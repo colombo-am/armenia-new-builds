@@ -3,7 +3,7 @@ name: pages
 on:
   push:
     branches: [main]
-    paths: ["web/**", "web/src/**", "db/**", "build.py", "build.ts", "seo.ts", "package.json", "package-lock.json", ".github/workflows/pages.yml"]
+    paths: ["web/**", "web/src/**", "db/**", "build.py", "build.ts", "seo.ts", "indexnow.ts", "package.json", "package-lock.json", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -41,3 +41,7 @@ jobs:
           path: dist
       - id: deploy
         uses: actions/deploy-pages@v4
+      # Lets Bing, Yandex and the other IndexNow engines recrawl at once; the sitemap still covers a failure.
+      - name: Notify IndexNow
+        continue-on-error: true
+        run: node indexnow.ts --dir dist
