@@ -12,17 +12,29 @@ import { parseArgs } from "node:util";
 import { indexNowBody, siteUrl } from "./seo.ts";
 
 const ENDPOINT = "https://api.indexnow.org/indexnow";
+/** A fresh deploy's key file can take a minute to reach every Pages edge; IndexNow answers 403 until then. */
+const ATTEMPTS = 4;
+const RETRY_MS = 30_000;
+
+async function send(body: object): Promise<number> {
+  const res = await fetch(ENDPOINT, {
+    method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify(body),
+    signal: AbortSignal.timeout(30_000),
+  });
+  return res.status;
+}
 
 export async function main(argv: string[] = process.argv.slice(2)): Promise<number> {
   const { values } = parseArgs({ args: argv, options: { dir: { type: "string", default: "dist" } } });
   try {
     const body = indexNowBody(readFileSync(join(values.dir!, "sitemap.xml"), "utf8"), siteUrl(process.env.SITE_URL));
-    const res = await fetch(ENDPOINT, {
-      method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" }, body: JSON.stringify(body),
-      signal: AbortSignal.timeout(30_000),
-    });
-    console.log(`IndexNow: ${res.status} for ${body.urlList.length} pages`);
-    return res.status === 200 || res.status === 202 ? 0 : 1;
+    for (let attempt = 1; ; attempt++) {
+      const status = await send(body);
+      console.log(`IndexNow: ${status} for ${body.urlList.length} pages (attempt ${attempt})`);
+      if (status === 200 || status === 202) return 0;
+      if (status !== 403 || attempt === ATTEMPTS) return 1;
+      await new Promise((r) => setTimeout(r, RETRY_MS));
+    }
   } catch (e) {
     process.stderr.write(`IndexNow failed: ${e instanceof Error ? e.message : e}\n`);
     return 1;
